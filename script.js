@@ -397,7 +397,7 @@
       appendLine([{ t: "home labs, Cisco NetAcad, TryHackMe (50+) and Hack The Box (20+).", c: "tok-str" }]);
     } else if (cmd === "contact") {
       appendLine([{ t: "Email : Archaudhari2003@proton.me", c: "tok-str" }]);
-      appendLine([{ t: "GitHub: github.com/ashvinchaudhary2003", c: "tok-str" }]);
+      appendLine([{ t: "GitHub: github.com/ashvin-chaudhary", c: "tok-str" }]);
       appendLine([{ t: "LinkedIn: linkedin.com/in/ar-chaudhari2003", c: "tok-str" }]);
       appendLine([{ t: "→ Scroll to Contact section or type 'resume'", c: "tok-prop" }]);
     } else if (cmd === "resume") {
