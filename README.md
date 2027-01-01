@@ -13,7 +13,7 @@ Open http://localhost:8000/ in Brave. All core styling, Font Awesome icons, and 
 
 ## Update
 - Edit profile text, education, projects, and links in `index.html`. Terminal outputs are in `script.js`.
-- Resume links use the public, view-only [Google Drive PDF](https://drive.google.com/file/d/1GHTE9kmiVWlNyOxj_KvBgueIzXeIvP0P/view?usp=drivesdk). Update that PDF in Drive when the resume changes; preserve the private editable original. The checked-in PDF is a public fallback snapshot.
+- Resume links use the public, view-only [Google Drive PDF](https://drive.google.com/file/d/1PlFXzRT746ZFoRjIHpDX_fnCLoC6NSQM/view?usp=drivesdk). Update that PDF in Drive when the resume changes; preserve the private editable original. The checked-in PDF is a public fallback snapshot.
 - For changes to Tailwind utility classes, run `npm ci`, then `npm run build:css`; commit the generated `assets/tailwind.min.css` too.
 - Run `npm run check` before committing.
 - Only publish verified certification/profile links, and don't publish private project data.
