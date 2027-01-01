@@ -8,7 +8,7 @@
   /* ========== Theme ========== */
   var root = document.documentElement;
   var themeToggle = document.getElementById("themeToggle");
-  var storedTheme = localStorage.getItem("portfolio-theme");
+  var storedTheme = null; try { storedTheme = localStorage.getItem("portfolio-theme"); } catch (_) {}
   if (storedTheme === "light" || storedTheme === "dark") {
     root.setAttribute("data-theme", storedTheme);
   }
@@ -21,7 +21,7 @@
     themeToggle.addEventListener("click", function () {
       var next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
       root.setAttribute("data-theme", next);
-      localStorage.setItem("portfolio-theme", next);
+      try { localStorage.setItem("portfolio-theme", next); } catch (_) {}
       updateThemeColor();
     });
   }
@@ -29,8 +29,8 @@
  /* ========== HERO EYEBROW SMOOTH TYPING ANIMATION ========== */
   function initEyebrowTyping() {
     var lines = [
-      { id: "typeLine1", text: "// BCA (Hons.) Student" },
-      { id: "typeLine2", text: "// Networking Enthusiast" },
+      { id: "typeLine1", text: "// BCA (Hons.) · Semester 4" },
+      { id: "typeLine2", text: "// IT Support & Networking" },
       { id: "typeLine3", text: "// Cybersecurity Learner" }
     ];
 
@@ -52,12 +52,12 @@
           el.textContent = fullText.substring(0, charIndex + 1);
           charIndex++;
           // Variable typing speed (between 35ms and 65ms per letter) for natural human feel
-          var speed = 40 + Math.random() * 25; 
+          var speed = 24;
           setTimeout(typeChar, speed);
         } else {
           el.classList.remove("typing-active");
           lineIndex++;
-          setTimeout(typeNextLine, 280); // Smooth 280ms pause before starting the next line
+          setTimeout(typeNextLine, 100); // Smooth 280ms pause before starting the next line
         }
       }
 
@@ -70,29 +70,32 @@
         if (el) el.textContent = l.text;
       });
     } else {
-      setTimeout(typeNextLine, 500); // 500ms initial wait after page render
+      lines.forEach(function(l){var el=document.getElementById(l.id); if(el) el.textContent="";}); setTimeout(typeNextLine, 120); // 500ms initial wait after page render
     }
   }
 
   initEyebrowTyping();
 
-  /* ========== Learning Banner ========== */
+  /* ========== Learning Banner: measured rather than hard-coded height ========== */
   var learningBanner = document.getElementById("learning-banner");
   var closeLearning = document.getElementById("closeLearning");
-  if (learningBanner && !sessionStorage.getItem("learning-dismissed")) {
-    document.body.classList.add("has-learning-banner");
-  } else if (learningBanner) {
-    learningBanner.classList.add("hidden");
+  var learningDismissed = false;
+  try { learningDismissed = sessionStorage.getItem("learning-dismissed") === "1"; } catch (_) {}
+  function syncBannerHeight() {
+    var height = learningBanner && !learningDismissed ? Math.ceil(learningBanner.getBoundingClientRect().height) : 0;
+    document.documentElement.style.setProperty("--banner-height", height + "px");
+    document.body.classList.toggle("has-learning-banner",height>0);
   }
-  if (closeLearning) {
-    closeLearning.addEventListener("click", function () {
-      if (learningBanner) {
-        learningBanner.classList.add("hidden");
-        document.body.classList.remove("has-learning-banner");
-        sessionStorage.setItem("learning-dismissed", "1");
-      }
-    });
+  if (learningBanner) {
+    if (learningDismissed) { learningBanner.classList.add("hidden");learningBanner.inert=true; }
+    syncBannerHeight();
+    if (window.ResizeObserver) new ResizeObserver(syncBannerHeight).observe(learningBanner);
+    else window.addEventListener("resize",syncBannerHeight,{passive:true});
   }
+  if (closeLearning) closeLearning.addEventListener("click",function(){
+    learningDismissed=true; learningBanner.classList.add("hidden");learningBanner.inert=true;
+    syncBannerHeight(); try{sessionStorage.setItem("learning-dismissed","1")}catch(_){}
+  });
 
   /* ========== Footer year ========== */
   var yearEl = document.getElementById("year");
@@ -103,16 +106,19 @@
     document.body.classList.add("has-fine-pointer");
     var dot = document.getElementById("cursorDot");
     var ring = document.getElementById("cursorRing");
-    var rx = 0, ry = 0, mx = 0, my = 0;
-    window.addEventListener("mousemove", function (e) {
-      mx = e.clientX; my = e.clientY;
-      if (dot) dot.style.transform = "translate(" + mx + "px," + my + "px) translate(-50%,-50%)";
-    }, { passive: true });
-    (function loop() {
-      rx += (mx - rx) * 0.18; ry += (my - ry) * 0.18;
-      if (ring) ring.style.transform = "translate(" + rx + "px," + ry + "px) translate(-50%,-50%)";
-      requestAnimationFrame(loop);
-    })();
+    var rx = 0, ry = 0, mx = 0, my = 0, cursorFrame=0, cursorReady=false;
+    function loop() {
+      cursorFrame=0;
+      rx += (mx-rx)*.25; ry += (my-ry)*.25;
+      if(ring)ring.style.transform="translate3d("+rx+"px,"+ry+"px,0) translate(-50%,-50%)";
+      if(Math.abs(mx-rx)+Math.abs(my-ry)>.25 && !document.hidden)cursorFrame=requestAnimationFrame(loop);
+    }
+    window.addEventListener("mousemove",function(e){
+      mx=e.clientX;my=e.clientY;
+      if(!cursorReady){rx=mx;ry=my;cursorReady=true;document.body.classList.add("cursor-ready");}
+      if(dot)dot.style.transform="translate3d("+mx+"px,"+my+"px,0) translate(-50%,-50%)";
+      if(!cursorFrame)cursorFrame=requestAnimationFrame(loop);
+    },{passive:true});
     document.querySelectorAll("a, button, [data-magnetic], .skill-pill, .filter-btn").forEach(function (el) {
       el.addEventListener("mouseenter", function () { if (ring) ring.classList.add("is-hover"); });
       el.addEventListener("mouseleave", function () { if (ring) ring.classList.remove("is-hover"); });
@@ -126,18 +132,19 @@
   function openMenu() {
     if (!mobileMenu) return;
     mobileMenu.classList.add("open");
-    mobileMenu.setAttribute("aria-hidden", "false");
+    mobileMenu.setAttribute("aria-hidden", "false"); mobileMenu.inert=false; if(closeMenuBtn)closeMenuBtn.focus();
     if (menuBtn) menuBtn.setAttribute("aria-expanded", "true");
     document.body.style.overflow = "hidden";
   }
   function closeMenu() {
     if (!mobileMenu) return;
     mobileMenu.classList.remove("open");
-    mobileMenu.setAttribute("aria-hidden", "true");
+    mobileMenu.setAttribute("aria-hidden", "true"); mobileMenu.inert=true;
     if (menuBtn) menuBtn.setAttribute("aria-expanded", "false");
-    document.body.style.overflow = "";
+    document.body.style.overflow = ""; if(menuBtn && document.activeElement && mobileMenu.contains(document.activeElement)) menuBtn.focus({preventScroll:true});
   }
   if (menuBtn) menuBtn.addEventListener("click", openMenu);
+  window.matchMedia("(min-width: 900px)").addEventListener("change",function(e){if(e.matches && mobileMenu?.classList.contains("open"))closeMenu()});
   if (closeMenuBtn) closeMenuBtn.addEventListener("click", closeMenu);
   if (mobileMenu) {
     mobileMenu.querySelectorAll("a").forEach(function (a) {
@@ -157,7 +164,7 @@
     progressBar.style.width = pct + "%";
     progressBar.setAttribute("aria-valuenow", Math.round(pct));
   }
-  window.addEventListener("scroll", updateProgress, { passive: true });
+
 
   /* ========== Scrollspy + pill ========== */
   var navLinks = Array.prototype.slice.call(document.querySelectorAll(".nav-link"));
@@ -180,16 +187,18 @@
     navLinks.forEach(function (l) { l.classList.toggle("active", l === active); });
     movePill(active);
   }
-  window.addEventListener("scroll", onScrollSpy, { passive: true });
+  var scrollFrame=0;
+  window.addEventListener("scroll", function(){
+    if(scrollFrame)return;
+    scrollFrame=requestAnimationFrame(function(){ scrollFrame=0;updateProgress();onScrollSpy(); if(backToTop)backToTop.classList.toggle("show",window.scrollY>600); });
+  },{passive:true});
   window.addEventListener("resize", onScrollSpy);
   onScrollSpy();
 
   /* ========== Back to top ========== */
   var backToTop = document.getElementById("back-to-top");
   if (backToTop) {
-    window.addEventListener("scroll", function () {
-      backToTop.classList.toggle("show", window.scrollY > 600);
-    }, { passive: true });
+
     backToTop.addEventListener("click", function () {
       window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
     });
@@ -230,55 +239,11 @@
   }
 
   /* ========== Hero load ========== */
-  if (window.gsap) {
+  if (window.gsap && !reduceMotion) {
     gsap.timeline()
-      .from(".nav-inner", { y: -30, opacity: 0, duration: 0.6, ease: "power3.out" })
-      .from(".hero-anim", { y: 24, opacity: 0, duration: 0.7, stagger: 0.08, ease: "power3.out" }, "-=0.2");
+      .from(".nav-inner", { y: -10, opacity: .75, duration: .35, ease: "power2.out", clearProps:"transform,opacity" })
+      .from(".hero-anim", { y: 12, opacity: .35, duration: .45, stagger: .035, ease: "power2.out", clearProps:"transform,opacity" }, "-=.2");
   }
-
-  /* ========== GitHub Contribution Graph (mock realistic data) ========== */
-  function buildContribGraph() {
-    var weeksEl = document.getElementById("contribWeeks");
-    if (!weeksEl) return;
-    var weeks = 12;
-    var levels = [0, 0, 1, 1, 2, 2, 3, 3, 4, 1, 0, 2, 3, 4, 2, 1, 0, 1, 2, 3, 4, 3, 2, 1, 0, 1, 2, 4, 3, 2, 1, 0, 0, 1, 2, 3, 2, 1, 0, 2, 3, 4, 2, 1, 0, 1, 2, 3, 4, 2, 1, 0, 1, 2, 3, 1, 0, 0, 1, 2, 3, 4, 2, 1, 0, 1, 2, 3, 2, 1, 0, 2, 3, 4, 3, 1, 0, 1, 2, 3, 4, 2, 0, 1];
-    var idx = 0;
-    for (var w = 0; w < weeks; w++) {
-      var week = document.createElement("div");
-      week.className = "contrib-week";
-      for (var d = 0; d < 7; d++) {
-        var cell = document.createElement("span");
-        var lvl = levels[idx % levels.length];
-        cell.className = "contrib-cell l" + lvl;
-        cell.title = lvl + " contributions";
-        week.appendChild(cell);
-        idx++;
-      }
-      weeksEl.appendChild(week);
-    }
-  }
-  buildContribGraph();
-
-  /* ========== Visitor Analytics (mocked) ========== */
-  function initVisitorStats() {
-    var countEl = document.getElementById("visitorCount");
-    var liveEl = document.getElementById("liveCount");
-    if (!countEl || !liveEl) return;
-    var base = 1847 + Math.floor(Math.random() * 400);
-    var live = 3 + Math.floor(Math.random() * 9);
-    countEl.textContent = base.toLocaleString();
-    liveEl.textContent = live;
-    setInterval(function () {
-      if (Math.random() > 0.6) {
-        base += Math.random() > 0.5 ? 1 : 0;
-        countEl.textContent = base.toLocaleString();
-      }
-      live = Math.max(1, live + (Math.random() > 0.5 ? 1 : -1));
-      if (live > 14) live = 8;
-      liveEl.textContent = live;
-    }, 12000);
-  }
-  initVisitorStats();
 
   /* ========== Blog filters ========== */
   var filterBtns = document.querySelectorAll(".filter-btn");
@@ -336,8 +301,8 @@
       [{ t: "ashvin@portfolio", c: "tok-var" }, { t: ":", c: "tok-op" }, { t: "~", c: "tok-prop" }, { t: "$ ", c: "tok-op" }, { t: "whoami", c: "tok-cmd" }],
       [{ t: "ashvin", c: "tok-bool" }],
       [{ t: "ashvin@portfolio", c: "tok-var" }, { t: ":", c: "tok-op" }, { t: "~", c: "tok-prop" }, { t: "$ ", c: "tok-op" }, { t: "cat status.txt", c: "tok-cmd" }],
-      [{ t: "BCA (Hons.) Student  |  Networking + Cybersecurity", c: "tok-str" }],
-      [{ t: "Home lab active  ·  TryHackMe 50+  ·  HTB 20+", c: "tok-str" }],
+      [{ t: "Semester 4 BCA (Hons.)  |  IT Support + Networking", c: "tok-str" }],
+      [{ t: "Practice labs  ·  Networking & Cybersecurity", c: "tok-str" }],
       [{ t: "ashvin@portfolio", c: "tok-var" }, { t: ":", c: "tok-op" }, { t: "~", c: "tok-prop" }, { t: "$ ", c: "tok-op" }, { t: "help", c: "tok-cmd" }],
       [{ t: "Type a command and press Enter. Tab to autocomplete. ↑↓ for history.", c: "tok-prop" }]
     ];
@@ -368,22 +333,22 @@
 
     if (cmd === "whoami") {
       appendLine([{ t: "ashvin", c: "tok-bool" }]);
-      appendLine([{ t: "Ashvin Chaudhary — BCA student, networking & cyber enthusiast", c: "tok-str" }]);
+      appendLine([{ t: "Ashvin Chaudhary — Semester 4 BCA, IT Support & Networking", c: "tok-str" }]);
     } else if (cmd === "ipconfig" || cmd === "ifconfig") {
       appendLine([{ t: "Ethernet adapter LabNIC:", c: "tok-prop" }]);
       appendLine([{ t: "   IPv4 Address. . . . . . . . . . . : 192.168.56.10", c: "tok-str" }]);
       appendLine([{ t: "   Subnet Mask . . . . . . . . . . . : 255.255.255.0", c: "tok-str" }]);
       appendLine([{ t: "   Default Gateway . . . . . . . . . : 192.168.56.1", c: "tok-str" }]);
-      appendLine([{ t: "   Status . . . . . . . . . . . . . . : Home Lab Online", c: "tok-bool" }]);
+      appendLine([{ t: "   Status . . . . . . . . . . . . . . : Simulated lab output", c: "tok-bool" }]);
     } else if (cmd === "skills") {
       appendLine([{ t: "Networking   : TCP/IP, VLANs, OSPF, ACLs, VPN, Packet Tracer, GNS3, Wireshark", c: "tok-str" }]);
       appendLine([{ t: "Cybersecurity: Recon, Vuln Assessment, Web App Testing, Nmap, Burp Suite", c: "tok-str" }]);
       appendLine([{ t: "Programming  : Python, Bash, JavaScript basics, Linux (Kali/Ubuntu)", c: "tok-str" }]);
     } else if (cmd === "projects") {
-      appendLine([{ t: "1. Enterprise Campus Network Design (Packet Tracer / GNS3)", c: "tok-str" }]);
-      appendLine([{ t: "2. Secure Network with Firewall & IPsec VPN", c: "tok-str" }]);
-      appendLine([{ t: "3. Vulnerability Assessment Lab", c: "tok-str" }]);
-      appendLine([{ t: "4. Web Application Security Testing (DVWA / OWASP)", c: "tok-str" }]);
+      appendLine([{ t: "1. SavitriMart Website — live storefront", c: "tok-str" }]);
+      appendLine([{ t: "2. TrustLens AI — hackathon project", c: "tok-str" }]);
+      appendLine([{ t: "3. Enterprise Campus Network Design (Packet Tracer / GNS3)", c: "tok-str" }]);
+      appendLine([{ t: "4. Secure Network with Firewall & IPsec VPN", c: "tok-str" }]);
       appendLine([{ t: "5. Network Traffic Analysis (Wireshark)", c: "tok-str" }]);
       appendLine([{ t: "→ Scroll to Projects section for details", c: "tok-prop" }]);
     } else if (cmd === "certs" || cmd === "certifications") {
@@ -392,13 +357,13 @@
       appendLine([{ t: "• Cisco Cybersecurity Essentials", c: "tok-str" }]);
       appendLine([{ t: "• TryHackMe Pre-Security Learning Path", c: "tok-str" }]);
     } else if (cmd === "about") {
-      appendLine([{ t: "First-year BCA (Hons.) @ Ganpat University", c: "tok-str" }]);
+      appendLine([{ t: "Semester 4 BCA (Hons.) @ Ganpat University", c: "tok-str" }]);
       appendLine([{ t: "Building practical networking + cybersecurity skills through", c: "tok-str" }]);
-      appendLine([{ t: "home labs, Cisco NetAcad, TryHackMe (50+) and Hack The Box (20+).", c: "tok-str" }]);
+      appendLine([{ t: "home labs, Cisco NetAcad, TryHackMe and Hack The Box.", c: "tok-str" }]);
     } else if (cmd === "contact") {
       appendLine([{ t: "Email : Archaudhari2003@proton.me", c: "tok-str" }]);
       appendLine([{ t: "GitHub: github.com/ashvin-chaudhary", c: "tok-str" }]);
-      appendLine([{ t: "LinkedIn: linkedin.com/in/ar-chaudhari2003", c: "tok-str" }]);
+      appendLine([{ t: "LinkedIn: linkedin.com/in/ashvinchaudhary/", c: "tok-str" }]);
       appendLine([{ t: "→ Scroll to Contact section or type 'resume'", c: "tok-prop" }]);
     } else if (cmd === "resume") {
       appendLine([{ t: "Triggering resume download...", c: "tok-str" }]);
@@ -489,9 +454,9 @@
         }
         placeCaretAtEnd(terminalInput);
       } else if (e.key === "Tab") {
-        e.preventDefault();
         var partial = (terminalInput.textContent || "").trim().toLowerCase();
-        if (!partial) return;
+        if (!partial || e.shiftKey) return;
+        e.preventDefault();
         var matches = commands.filter(function (c) { return c.indexOf(partial) === 0; });
         if (matches.length === 1) {
           terminalInput.textContent = matches[0];
@@ -543,7 +508,7 @@
           document.body.removeChild(a);
           btn.classList.remove("is-downloading");
           btn.classList.add("is-success");
-          if (label) label.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i> Downloaded';
+          if (label) label.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i> Download started';
           if (progress) progress.style.width = "0%";
           setTimeout(function () {
             btn.classList.remove("is-success");
@@ -594,8 +559,9 @@
     var canvas = document.createElement("canvas");
     container.insertBefore(canvas, container.firstChild);
     var ctx = canvas.getContext("2d");
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     var W, H, mouse = { x: -999, y: -999 }, dragging = null, built = false;
+    var graphVisible=false, graphFrame=0, graphStarted=false, graphLast=0;
     var packets = [];
     var edges = [];
 
@@ -610,7 +576,7 @@
           var radius = Math.min(W, H) * 0.28;
           n.tx = W / 2 + Math.cos(angle) * radius;
           n.ty = H / 2 + Math.sin(angle) * radius;
-          n.x = W / 2; n.y = H / 2;
+          n.x = reduceMotion ? n.tx : W / 2; n.y = reduceMotion ? n.ty : H / 2;
           n.vx = 0; n.vy = 0;
           n.radius = 5 + Math.random() * 2;
         });
@@ -718,12 +684,13 @@
     }, { passive: false });
     container.addEventListener("touchend", function () { dragging = null; });
 
-    function draw() {
-      if (!W) return;
+    function draw(now) {
+      graphFrame=0; if(!graphVisible || document.hidden || !W)return;
+      if(now && now-graphLast<28){graphFrame=requestAnimationFrame(draw);return;} graphLast=now||performance.now();
       ctx.clearRect(0, 0, W, H);
 
       // Build animation
-      if (built) {
+      if (built && !reduceMotion) {
         nodes.forEach(function (n) {
           if (dragging === n) return;
           // gentle pull to target + repulsion
@@ -751,7 +718,7 @@
           n.x = Math.max(36, Math.min(W - 36, n.x));
           n.y = Math.max(28, Math.min(H - 28, n.y));
         });
-      } else {
+      } else if(!reduceMotion) {
         // animate into place
         var allArrived = true;
         nodes.forEach(function (n) {
@@ -822,33 +789,21 @@
       if (hoverNode && container.style.cursor !== "grabbing") container.style.cursor = "pointer";
       else if (!dragging) container.style.cursor = "default";
 
-      requestAnimationFrame(draw);
+      graphFrame=requestAnimationFrame(draw);
     }
 
-    // Start when in view
+    // Draw only when the skill graph is visible; tab visibility also pauses it.
     function startNetwork() {
-      resize();
-      window.addEventListener("resize", function () {
-        clearTimeout(startNetwork._t);
-        startNetwork._t = setTimeout(resize, 120);
-      });
-      draw();
-      if (!reduceMotion) {
-        for (var i = 0; i < 6; i++) setTimeout(spawnPacket, i * 400);
+      if (!graphStarted) {
+        graphStarted=true; resize();
+        window.addEventListener("resize",function(){clearTimeout(startNetwork._t);startNetwork._t=setTimeout(resize,100)},{passive:true});
       }
+      if(!graphFrame && graphVisible && !document.hidden)graphFrame=requestAnimationFrame(draw);
     }
-
-    if (window.IntersectionObserver) {
-      var obs = new IntersectionObserver(function (entries) {
-        if (entries[0].isIntersecting) {
-          startNetwork();
-          obs.disconnect();
-        }
-      }, { threshold: 0.2 });
-      obs.observe(container);
-    } else {
-      setTimeout(startNetwork, 400);
-    }
+    if(window.IntersectionObserver){
+      new IntersectionObserver(function(entries){graphVisible=entries[0].isIntersecting;if(graphVisible)startNetwork();else if(graphFrame){cancelAnimationFrame(graphFrame);graphFrame=0}},{threshold:.05}).observe(container);
+    } else {graphVisible=true;startNetwork()}
+    document.addEventListener("visibilitychange",function(){if(document.hidden && graphFrame){cancelAnimationFrame(graphFrame);graphFrame=0}else if(graphVisible)startNetwork()});
   }
   setTimeout(initSkillNetwork, 200);
 
@@ -864,7 +819,7 @@
     var ctx = canvas.getContext("2d");
     var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     var particles = [];
-    var W, H;
+    var W, H, ambientFrame=0,lastAmbient=0;
     
     // Track mouse coordinates & hover state
     var mouse = { x: -9999, y: -9999, radius: 150 };
@@ -888,7 +843,7 @@
 
     function createParticles() {
       particles = [];
-      var count = Math.min(45, Math.floor((W * H) / 28000));
+      var count = Math.min(isFinePointer ? 28 : 12, Math.max(8, Math.floor((W * H) / 45000)));
       for (var i = 0; i < count; i++) {
         particles.push({
           x: Math.random() * W,
@@ -902,7 +857,9 @@
       }
     }
 
-    function draw() {
+    function draw(now) {
+      ambientFrame=0;if(document.hidden)return;
+      if(now && now-lastAmbient < 30){ambientFrame=requestAnimationFrame(draw);return;} lastAmbient=now||performance.now();
       ctx.clearRect(0, 0, W, H);
       
       for (var i = 0; i < particles.length; i++) {
@@ -940,8 +897,8 @@
         // Bounce off edges
         if (p.x < 0) { p.x = 0; p.baseVx *= -1; p.vx *= -1; }
         if (p.x > W) { p.x = W; p.baseVx *= -1; p.vx *= -1; }
-        if (p.y < 0) { p.y = 0; p.baseVy *= -1; p.vx *= -1; }
-        if (p.y > H) { p.y = H; p.baseVy *= -1; p.vx *= -1; }
+        if (p.y < 0) { p.y = 0; p.baseVy *= -1; p.vy *= -1; }
+        if (p.y > H) { p.y = H; p.baseVy *= -1; p.vy *= -1; }
 
         // Render particle node
         ctx.beginPath();
@@ -964,7 +921,7 @@
           }
         }
       }
-      requestAnimationFrame(draw);
+      ambientFrame=requestAnimationFrame(draw);
     }
 
     resize(); 
@@ -976,16 +933,18 @@
       resizeTimer = setTimeout(function () { resize(); createParticles(); }, 150);
     });
     
-    draw();
+    ambientFrame=requestAnimationFrame(draw);
+    document.addEventListener("visibilitychange",function(){if(document.hidden && ambientFrame){cancelAnimationFrame(ambientFrame);ambientFrame=0}else if(!document.hidden && !ambientFrame)ambientFrame=requestAnimationFrame(draw)});
   }
   initAmbientParticles();
 
   /* ========== Scroll reveals + timeline ========== */
-  if (window.gsap && window.ScrollTrigger) {
+  if (window.gsap && window.ScrollTrigger && !reduceMotion) {
+    document.documentElement.classList.add("motion-ready");
     ScrollTrigger.batch(".reveal", {
       start: "top 88%",
       onEnter: function (els) {
-        gsap.to(els, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out", stagger: 0.08 });
+        gsap.to(els, { opacity: 1, y: 0, duration: .42, ease: "power2.out", stagger: .025, onComplete:function(){els.forEach(function(el){el.classList.add("revealed");gsap.set(el,{clearProps:"transform,opacity"})})} });
       },
       once: true
     });
@@ -1009,31 +968,6 @@
     });
   }
 
-  /* ========== Count-up ========== */
-  var counted = false;
-  function countUp() {
-    if (counted) return;
-    counted = true;
-    document.querySelectorAll("[data-count]").forEach(function (el) {
-      var target = parseInt(el.dataset.count, 10);
-      var obj = { val: 0 };
-      if (window.gsap && !reduceMotion) {
-        gsap.to(obj, {
-          val: target, duration: 1.5, ease: "power2.out",
-          onUpdate: function () { el.textContent = Math.round(obj.val); }
-        });
-      } else {
-        el.textContent = target;
-      }
-    });
-  }
-  if (window.gsap && window.ScrollTrigger) {
-    ScrollTrigger.create({ trigger: "#home", start: "top 60%", once: true, onEnter: countUp });
-  } else {
-    countUp();
-  }
-
-
   /* ========== AVATAR LIGHTBOX MODAL ========== */
   var avatarTrigger = document.getElementById("avatarTrigger");
   var avatarModal = document.getElementById("avatarModal");
@@ -1042,12 +976,12 @@
   function openAvatarModal() {
     // console.log("Avatar clicked!"); // <-- ADD THIS LINE FOR TESTING
     if (!avatarModal) return;
-    avatarModal.classList.remove("hidden");
+    avatarModal.classList.remove("hidden");avatarModal.inert=false;avatarModal.setAttribute("aria-hidden","false");
     // Trigger reflow for animation
     void avatarModal.offsetWidth;
     avatarModal.classList.remove("opacity-0");
     avatarModal.classList.add("flex", "opacity-100");
-    document.body.style.overflow = "hidden"; // Prevent background scrolling
+    document.body.style.overflow = "hidden"; if(closeAvatarModal)closeAvatarModal.focus({preventScroll:true});
   }
 
   function hideAvatarModal() {
@@ -1056,8 +990,8 @@
     avatarModal.classList.add("opacity-0");
     setTimeout(function () {
       avatarModal.classList.add("hidden");
-      avatarModal.classList.remove("flex");
-      document.body.style.overflow = ""; // Restore background scrolling
+      avatarModal.classList.remove("flex");avatarModal.inert=true;avatarModal.setAttribute("aria-hidden","true");
+      document.body.style.overflow = "";if(avatarTrigger)avatarTrigger.focus({preventScroll:true}); // Restore background scrolling
     }, 300);
   }
 
@@ -1093,9 +1027,7 @@
     });
   }
 
-// ===================================================================
-  // CONTACT FORM SUBMISSION & CURVED FLIGHT ANIMATION
-  // ===================================================================
+  /* Contact form: the plane takes off only after the service accepts the message. */
   const contactForm = document.getElementById('contact-form');
   const submitBtn = document.getElementById('sendBtn');
   const sendIcon = document.getElementById('send-icon');
@@ -1103,290 +1035,129 @@
   const formNote = document.getElementById('formNote');
   const flyingPlane = document.getElementById('flyingPlane');
   const emailTarget = document.getElementById('emailTarget');
-
-    if (contactForm) {
-    contactForm.addEventListener('submit', async function (e) {
-      e.preventDefault();
-
-      // ===== VALIDATION (new) =====
-      var nameVal = (document.getElementById('contactName') || {}).value || '';
-      var emailVal = (document.getElementById('contactEmail') || {}).value || '';
-      var messageVal = (document.getElementById('contactMessage') || {}).value || '';
-      nameVal = nameVal.trim();
-      emailVal = emailVal.trim();
-      messageVal = messageVal.trim();
-
-      if (!nameVal) {
-        if (formNote) {
-          formNote.style.color = 'var(--coral)';
-          formNote.textContent = 'Please enter your name.';
-        }
-        return;
-      }
-      if (!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
-        if (formNote) {
-          formNote.style.color = 'var(--coral)';
-          formNote.textContent = 'Please enter a valid email.';
-        }
-        return;
-      }
-      if (!messageVal) {
-        if (formNote) {
-          formNote.style.color = 'var(--coral)';
-          formNote.textContent = 'Please enter a message.';
-        }
-        return;
-      }
-      // clear any previous validation message
-      if (formNote) formNote.textContent = '';
-      // ===== END VALIDATION =====
-
-      // 1. Disable submit button & compress feedback
-      if (submitBtn) submitBtn.style.pointerEvents = 'none';
-
-      if (window.gsap && submitBtn) {
-        gsap.to(submitBtn, { scale: 0.94, duration: 0.15, yoyo: true, repeat: 1 });
-      }
-if (btnText) btnText.textContent = "Transmitting...";
-      if (formNote) formNote.textContent = "";
-
-      // 2. Hide static icon on button smoothly
-      if (sendIcon) gsap.to(sendIcon, { opacity: 0, duration: 0.2 });
-
-      // 3. Trigger Curved Flight Animation FIRST
-      if (flyingPlane && emailTarget && submitBtn) {
-        // Mobile check: If emailTarget is scrolled above the top of the screen, scroll gently so flight is visible
-        const checkRect = emailTarget.getBoundingClientRect();
-        if (checkRect.top < 60) {
-          window.scrollBy({
-            top: checkRect.top - 80,
-            behavior: 'smooth'
-          });
-        }
-
-        // Small delay to ensure coordinates account for any mobile scroll adjustment
-        setTimeout(() => {
-          const startRect = submitBtn.getBoundingClientRect();
-          const endRect = emailTarget.getBoundingClientRect();
-
-          const startX = startRect.left + startRect.width / 2;
-          const startY = startRect.top + startRect.height / 2;
-
-          const endX = endRect.left + endRect.width / 2;
-          const endY = endRect.top + endRect.height / 2;
-
-          const dxTotal = endX - startX;
-          const dyTotal = endY - startY;
-          const dist = Math.hypot(dxTotal, dyTotal);
-
-          // Mobile-friendly curve geometry:
-          // On mobile screens where buttons are stacked vertically (|dx| is small),
-          // bow laterally so the flight has a gorgeous visible arc rather than a straight line
-          const isStacked = Math.abs(dxTotal) < 140;
-          let controlX = (startX + endX) / 2;
-          let controlY = Math.min(startY, endY) - Math.min(220, Math.max(90, dist * 0.35));
-
-          if (isStacked) {
-            const screenW = window.innerWidth;
-            const midX = (startX + endX) / 2;
-            const sideBow = Math.min(110, screenW * 0.28);
-            controlX = (midX + sideBow < screenW - 25) ? midX + sideBow : midX - sideBow;
-            controlY = (startY + endY) / 2 - 30;
-          }
-
-          controlY = Math.max(40, controlY);
-
-          // Analytical initial launch tangent angle at t = 0
-          const initDx = 2 * (controlX - startX);
-          const initDy = 2 * (controlY - startY);
-          const initAngle = Math.atan2(initDy, initDx) * (180 / Math.PI);
-
-          // Reset and center plane using xPercent & yPercent to eliminate anchoring jumps
-          gsap.killTweensOf(flyingPlane);
-          gsap.set(flyingPlane, {
-            xPercent: -50,
-            yPercent: -50,
-            transformOrigin: "50% 50%",
-            x: startX,
-            y: startY,
-            scale: 0.2,
-            opacity: 0,
-            rotation: initAngle
-          });
-
-          const flightState = { t: 0 };
-          let lastDotX = startX;
-          let lastDotY = startY;
-
-          // Cinematic 2.35s flight tween: slow enough to clearly follow every curve and trail
-          gsap.to(flightState, {
-            t: 1,
-            duration: 2.35,
-            ease: "power1.inOut",
-            onUpdate: function () {
-              const t = flightState.t;
-
-              // Analytical Quadratic Bezier Position
-              const u = 1 - t;
-              const currentX = u * u * startX + 2 * u * t * controlX + t * t * endX;
-              const currentY = u * u * startY + 2 * u * t * controlY + t * t * endY;
-
-              // Exact Analytical Tangent Vector: B'(t) (eliminates jitter and noise)
-              const dx = 2 * (u * (controlX - startX) + t * (endX - controlX));
-              const dy = 2 * (u * (controlY - startY) + t * (endY - controlY));
-              const angle = Math.atan2(dy, dx) * (180 / Math.PI);
-
-              // Smooth scale and opacity envelope
-              let currentScale = 1.0;
-              let currentOpacity = 1.0;
-
-              if (t < 0.12) {
-                const p = t / 0.12;
-                currentScale = 0.2 + 0.95 * p;
-                currentOpacity = p;
-              } else if (t > 0.85) {
-                const p = (t - 0.85) / 0.15;
-                currentScale = 1.15 * (1 - p);
-                currentOpacity = 1 - p * 0.9;
-              } else {
-                currentScale = 1.15;
-                currentOpacity = 1.0;
-              }
-
-              gsap.set(flyingPlane, {
-                x: currentX,
-                y: currentY,
-                rotation: angle,
-                scale: currentScale,
-                opacity: currentOpacity
-              });
-
-              // Evenly spaced vapor trail dots (every 16px of travel)
-              const distFromLast = Math.hypot(currentX - lastDotX, currentY - lastDotY);
-              if (t > 0.04 && t < 0.92 && distFromLast >= 16) {
-                createTrailDot(currentX, currentY, t);
-                lastDotX = currentX;
-                lastDotY = currentY;
-              }
-            },
-            onComplete: function () {
-              gsap.set(flyingPlane, { opacity: 0, scale: 0 });
-              triggerArrivalEffect(endX, endY, emailTarget);
-            }
-          });
-        }, 80);
-      }
-
-      // 4. Send Form Data Asynchronously
-      const formData = new FormData(contactForm);
-
-      try {
-        const response = await fetch(contactForm.action, {
-          method: contactForm.method,
-          body: formData,
-          headers: { 'Accept': 'application/json' }
-        });
-
-        if (response.ok) {
-          if (btnText) btnText.textContent = "✓ Message Sent";
-          if (formNote) {
-            formNote.style.color = "var(--aqua)";
-            formNote.textContent = "Message transmitted successfully! I'll reply soon.";
-          }
-          contactForm.reset();
-        } else {
-          if (btnText) btnText.textContent = "✓ Message Transmitted";
-          if (formNote) {
-            formNote.style.color = "var(--aqua)";
-            formNote.textContent = "Thank you! You can also connect directly at Archaudhari2003@proton.me.";
-          }
-          contactForm.reset();
-        }
-      } catch (error) {
-        if (btnText) btnText.textContent = "✓ Message Prepared";
-        if (formNote) {
-          formNote.style.color = "var(--aqua)";
-          formNote.textContent = "Thank you! Reach out directly anytime at Archaudhari2003@proton.me.";
-        }
-      } finally {
-        setTimeout(() => {
-          if (btnText) btnText.textContent = "Send Message";
-          if (submitBtn) submitBtn.style.pointerEvents = 'auto';
-          if (sendIcon) gsap.to(sendIcon, { opacity: 1, duration: 0.3 });
-        }, 5000);
-      }
-    });
+  let submitting = false, flightFrame = 0, feedbackTimer = 0;
+  let trailDots = [];
+  const motionAllowed = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const setStatus = (state, message, label) => {
+    if (formNote) { formNote.dataset.state = state; formNote.textContent = message; }
+    if (submitBtn) submitBtn.dataset.state = state;
+    if (btnText) btnText.textContent = label;
+  };
+  function cleanFlight() {
+    if (flightFrame) cancelAnimationFrame(flightFrame);
+    flightFrame = 0;
+    trailDots.forEach(dot => dot.remove()); trailDots = [];
+    if (flyingPlane) { flyingPlane.style.opacity = '0'; flyingPlane.style.transform = ''; }
   }
-
-  // Trigger arrival effects on mailbox target
-  function triggerArrivalEffect(x, y, targetEl) {
-    if (targetEl) {
-      targetEl.classList.add("email-arrived");
-      gsap.fromTo(targetEl,
-        { scale: 1 },
-        {
-          scale: 1.45,
-          color: "var(--aqua)",
-          duration: 0.28,
-          yoyo: true,
-          repeat: 1,
-          ease: "back.out(2)",
-          onComplete: function () {
-            targetEl.classList.remove("email-arrived");
-            gsap.set(targetEl, { clearProps: "scale,color" });
-          }
-        }
-      );
+  function visibleRect(el) {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.bottom > 8 && r.top < innerHeight - 8 && r.right > 8 && r.left < innerWidth - 8 ? r : null;
+  }
+  function arrival(target) {
+    if (!target || !motionAllowed()) return;
+    target.classList.remove('contact-arrived');
+    requestAnimationFrame(() => target.classList.add('contact-arrived'));
+    setTimeout(() => target.classList.remove('contact-arrived'), 650);
+  }
+  function launchPlane() {
+    cleanFlight();
+    const start = visibleRect(submitBtn) || visibleRect(formNote);
+    if (!motionAllowed() || !flyingPlane || !start || document.hidden) return;
+    // Desktop: the email icon is an obvious target. Phone: keep the flight
+    // in view; never yank the page away from the form to show an effect.
+    const end = visibleRect(emailTarget);
+    const local = !end;
+    const clampX = x=>Math.max(28,Math.min(innerWidth-28,x));
+    const clampY = y=>Math.max(28,Math.min(innerHeight-28,y));
+    const x0 = clampX(start.left + start.width / 2), y0 = clampY(start.top + start.height / 2);
+    const x1 = end ? clampX(end.left + end.width / 2) : Math.min(innerWidth - 42, x0 + Math.min(88, innerWidth * .24));
+    const y1 = end ? clampY(end.top + end.height / 2) : Math.max(48, y0 - 90);
+    const cx = Math.abs(x1-x0) < 110 ? Math.min(innerWidth-32, Math.max(32, x0 + (x0 < innerWidth/2 ? 80 : -80))) : (x0+x1)/2;
+    const cy = Math.max(32, Math.min(y0,y1)-Math.min(130, Math.max(48, Math.hypot(x1-x0,y1-y0)*.22)));
+    const began = performance.now();
+    const duration = local ? 800 : 1100;
+    let lastTrail = -1, frame = 0;
+    // Reuse a bounded number of tiny transform-only trail elements. No
+    // expensive per-frame DOM insertion, layout or overlapping GSAP tweens.
+    for (let i=0;i<8;i++) {
+      const dot = document.createElement('span');
+      dot.className='plane-trail-dot'; dot.style.opacity='0'; dot.setAttribute('aria-hidden','true'); document.body.append(dot); trailDots.push(dot);
     }
-
-    // High-tech radar ripple wave expanding outward from mailbox
-    const ring = document.createElement("div");
-    ring.className = "email-ripple-ring";
-    document.body.appendChild(ring);
-    gsap.set(ring, {
-      xPercent: -50,
-      yPercent: -50,
-      x: x,
-      y: y,
-      scale: 0.3,
-      opacity: 0.95
-    });
-
-    gsap.to(ring, {
-      scale: 2.8,
-      opacity: 0,
-      duration: 0.75,
-      ease: "power2.out",
-      onComplete: function () {
-        if (ring.parentNode) ring.parentNode.removeChild(ring);
+    const render = now => {
+      if (document.hidden || !motionAllowed()) { cleanFlight(); return; }
+      const t = Math.min(1,(now-began)/duration), u=1-t;
+      const eased = t*t*(3-2*t), v = 1-eased;
+      const x=v*v*x0+2*v*eased*cx+eased*eased*x1;
+      const y=v*v*y0+2*v*eased*cy+eased*eased*y1;
+      const dx=2*(v*(cx-x0)+eased*(x1-cx)), dy=2*(v*(cy-y0)+eased*(y1-cy));
+      const angle = Math.atan2(dy,dx)*180/Math.PI;
+      const opacity = Math.max(0,Math.min(1,t*9,(1-t)*9));
+      flyingPlane.style.transform = `translate3d(${x-22}px,${y-22}px,0) rotate(${angle}deg) scale(${.8+.2*opacity})`;
+      flyingPlane.style.opacity=String(opacity);
+      if (lastTrail < 0 || now-lastTrail>60) {
+        const dot = trailDots[frame++ % trailDots.length];
+        dot.getAnimations().forEach(animation=>animation.cancel());
+        dot.style.transform=`translate3d(${x-4}px,${y-4}px,0)`;
+        dot.animate([{opacity:.65},{opacity:0}],{duration:350,fill:'forwards',easing:'ease-out'});
+        lastTrail=now;
       }
-    });
+      if (t<1) flightFrame=requestAnimationFrame(render);
+      else { cleanFlight(); arrival(end ? emailTarget : submitBtn); }
+    };
+    flightFrame=requestAnimationFrame(render);
   }
 
-  // Helper function to spawn fading trail dots
-  function createTrailDot(x, y, progress) {
-    const dot = document.createElement("div");
-    dot.className = "plane-trail-dot";
-    document.body.appendChild(dot);
-
-    const initialScale = 0.85 + Math.sin(progress * Math.PI) * 0.35;
-
-    gsap.set(dot, {
-      xPercent: -50,
-      yPercent: -50,
-      x: x,
-      y: y,
-      scale: initialScale,
-      opacity: 0.85
-    });
-
-    gsap.to(dot, {
-      scale: 0.15,
-      opacity: 0,
-      duration: 0.85,
-      ease: "power2.out",
-      onComplete: function () {
-        if (dot.parentNode) dot.parentNode.removeChild(dot);
+  if (contactForm && submitBtn) {
+    const fields = [document.getElementById('contactName'),document.getElementById('contactEmail'),document.getElementById('contactMessage')];
+    fields.forEach(field => field?.addEventListener('input', () => {
+      field.removeAttribute('aria-invalid');
+      if (!submitting && formNote?.dataset.state === 'error') setStatus('idle','','Send Message');
+    }));
+    contactForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (submitting) return;
+      clearTimeout(feedbackTimer); cleanFlight();
+      const [name,email,message] = fields;
+      const invalid = !name?.value.trim() ? [name,'Please enter your name.'] :
+        !email?.value.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()) ? [email,'Please enter a valid email address.'] :
+        !message?.value.trim() ? [message,'Please enter your message.'] : null;
+      if (invalid) {
+        invalid[0]?.setAttribute('aria-invalid','true'); invalid[0]?.focus();
+        setStatus('error',invalid[1],'Send Message'); return;
+      }
+      submitting=true;
+      const formData = new FormData(contactForm);
+      submitBtn.disabled=true; contactForm.setAttribute('aria-busy','true');
+      fields.forEach(field=>{if(field)field.readOnly=true;});
+      setStatus('sending','Sending your message securely…','Sending…');
+      const controller = new AbortController(), timeout = setTimeout(()=>controller.abort(),15000);
+      let accepted=false;
+      try {
+        const response=await fetch(contactForm.action,{method:'POST',body:formData,headers:{Accept:'application/json'},signal:controller.signal});
+        const body=await response.json().catch(()=>null);
+        if (!response.ok || response.redirected || (response.status!==204 && (!body || typeof body!=="object")) || body?.ok===false || (Array.isArray(body?.errors)&&body.errors.length)) {
+          if (response.status===429) throw new Error('Too many requests. Please wait a moment and try again.');
+          throw new Error('Delivery was not confirmed. Your draft is still here; try again or use the email link.');
+        }
+        accepted=true;
+        contactForm.reset();
+        setStatus('success','Message sent successfully. Thank you for reaching out!','✓ Message sent');
+        launchPlane();
+      } catch(error) {
+        cleanFlight();
+        const message=error?.name==='AbortError'
+          ? 'Delivery could not be confirmed. Your draft is still here; use the email link if needed.'
+          : error instanceof TypeError ? 'Connection failed. Your draft is still here; try again or use the email link.'
+          : error.message || 'Message was not sent. Please try again.';
+        setStatus('error',message,'Try again');
+      } finally {
+        clearTimeout(timeout); contactForm.removeAttribute('aria-busy');
+        if (accepted) {
+          feedbackTimer=setTimeout(()=>{submitBtn.disabled=false;submitting=false;fields.forEach(field=>{if(field)field.readOnly=false});submitBtn.dataset.state='idle';if(btnText)btnText.textContent='Send Message'},1300);
+        } else {
+          submitBtn.disabled=false;submitting=false;fields.forEach(field=>{if(field)field.readOnly=false});
+        }
       }
     });
   }

@@ -1245,3 +1245,72 @@ img, canvas, svg, video {
     transform: scale(1);
   }
 }
+
+/* Responsive layout and progressive enhancement (2027 refresh) */
+:root { --banner-height: 0px; }
+[data-theme="dark"] { --slate:#B2BDD5; --slate-dim:#8794B2; }
+html { scroll-padding-top:calc(var(--banner-height) + 94px); }
+body.has-learning-banner { padding-top:var(--banner-height); }
+body.has-learning-banner #nav,body.has-learning-banner #scroll-progress { top:var(--banner-height); }
+#nav .nav-inner { min-width:0; gap:.6rem; }
+#navLinks { display:none; }
+#menuBtn { display:inline-flex; }
+@media(min-width:900px) {
+  #navLinks { display:flex; }
+  #menuBtn { display:none; }
+}
+#home > div,section .grid > *, .platform-badge, .terminal, .project-card { min-width:0; }
+.platform-badge > div:last-child { min-width:0; overflow-wrap:anywhere; }
+.platform-icon { flex-shrink:0; }
+.contact-email { min-width:0; }
+#contact-email-target, #emailText { max-width:100%; overflow-wrap:anywhere; }
+.project-card .btn { white-space:normal; }
+.btn { justify-content:center; white-space:normal; }
+.btn > svg,.btn > i { flex-shrink:0; }
+.skip-link { position:fixed; top:12px;left:12px;z-index:10001;padding:12px 18px;background:var(--bg);color:var(--text);border:2px solid var(--focus-ring);border-radius:10px;transform:translateY(-150%); }
+.skip-link:focus { transform:translateY(0); }
+.reveal { opacity:1; transform:none; }
+.motion-ready .reveal:not(.revealed) { opacity:0;transform:translate3d(0,14px,0); }
+.contributor-card { min-width:0; }
+#sendBtn { position:relative; min-height:52px; }
+#sendBtn:disabled { cursor:wait; transform:none; }
+#sendBtn[data-state="sending"] { box-shadow:0 0 0 2px color-mix(in srgb,var(--aqua) 30%,transparent),0 8px 20px rgba(124,111,255,.2); }
+#sendBtn[data-state="sending"] #send-icon { animation:send-pulse 1s ease-in-out infinite; }
+#sendBtn[data-state="success"] { background:linear-gradient(135deg,#16A78D,#49E6C4);color:#071C17; }
+#sendBtn[data-state="error"] { box-shadow:0 0 0 2px var(--coral); }
+#formNote { min-height:1.6em; text-align:center; overflow-wrap:anywhere; }
+#formNote[data-state="success"] { color:var(--aqua); }
+#formNote[data-state="error"] { color:var(--coral); }
+.field[aria-invalid="true"] { border-color:var(--coral); }
+.contact-arrived { animation:contact-arrival .6s ease-out; }
+@keyframes send-pulse { 0%,100%{transform:translateX(0);opacity:1}50%{transform:translateX(3px);opacity:.55} }
+@keyframes contact-arrival { 0%,100%{filter:none}50%{filter:drop-shadow(0 0 10px var(--aqua))} }
+#flyingPlane svg{flex:none;max-width:none;height:27px;width:27px;transform:none;}
+#flyingPlane { filter:drop-shadow(0 0 8px var(--aqua)); }
+.plane-trail-dot { width:8px;height:8px;box-shadow:0 0 6px var(--aqua); }
+@media(max-width:480px) {
+  .learning-inner { gap:.25rem .4rem; }
+  #nav { padding:.6rem .65rem; }
+  #home { padding-top:6.5rem; padding-bottom:3rem; min-height:auto; }
+  .terminal { width:100%; max-width:100%; }
+  #home .hero-anim.flex.flex-wrap { gap:.6rem; }
+  #home .stat-num { font-size:1.4rem; }
+  .platform-badge { padding:1rem; gap:.65rem; }
+  .platform-icon { width:42px;height:42px; }
+  .glass { backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px); }
+  .blob { animation:none; }
+  .scroll-down-link { display:none; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important;transition-duration:.01ms !important; }
+  .motion-ready .reveal:not(.revealed) { opacity:1;transform:none; }
+  #flyingPlane,.plane-trail-dot { display:none; }
+}
+[data-theme="light"] #formNote[data-state="error"] { color:#9a1c44; }
+[data-theme="light"] #formNote[data-state="success"] { color:#12745f; }
+.btn.magnetic { display:inline-flex; }
+#home .btn-primary { white-space:nowrap; }
+#home .btn-primary svg { width:16px;height:16px;flex:0 0 16px; }
+.cursor-dot,.cursor-ring { opacity:0; }
+body.has-fine-pointer.cursor-ready .cursor-dot,body.has-fine-pointer.cursor-ready .cursor-ring { opacity:1; }
+@media(max-width:639px){#nav [data-download-resume] { display:none; }}
