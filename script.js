@@ -486,40 +486,6 @@
 
   typeInitial();
 
-  /* ========== Resume download ========== */
-  function setupDownloadButtons() {
-    document.querySelectorAll("[data-download-resume]").forEach(function (btn) {
-      btn.addEventListener("click", function (e) {
-        e.preventDefault();
-        if (btn.classList.contains("is-downloading") || btn.classList.contains("is-success")) return;
-        btn.classList.add("is-downloading");
-        var progress = btn.querySelector(".download-progress");
-        var label = btn.querySelector(".btn-label");
-        if (progress) progress.style.width = "100%";
-        if (window.gsap && !reduceMotion) {
-          gsap.fromTo(btn, { scale: 1, rotateX: 0 }, { scale: 0.96, rotateX: 8, duration: 0.18, yoyo: true, repeat: 1, ease: "power2.inOut" });
-        }
-        setTimeout(function () {
-          var a = document.createElement("a");
-          a.href = "Ashvin_Chaudhary_Resume.pdf";
-          a.download = "Ashvin_Chaudhary_Resume.pdf";
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          btn.classList.remove("is-downloading");
-          btn.classList.add("is-success");
-          if (label) label.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i> Download started';
-          if (progress) progress.style.width = "0%";
-          setTimeout(function () {
-            btn.classList.remove("is-success");
-            if (label) label.innerHTML = '<i class="fa-solid fa-download" aria-hidden="true"></i> Download Resume';
-          }, 2800);
-        }, 1100);
-      });
-    });
-  }
-  setupDownloadButtons();
-
   /* ========== ENHANCED SKILL NETWORK ========== */
   function initSkillNetwork() {
     var container = document.getElementById("skill-network");
